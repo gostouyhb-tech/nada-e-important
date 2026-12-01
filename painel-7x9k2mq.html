@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — nada e Important</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#09090f;--s:#111118;--s2:#17171f;--b:#1e1e2a;--acc:#7c3aed;--acc2:#a855f7;--t:#f0f0f8;--t2:#9090a8;--t3:#55556a;--red:#ef4444;--green:#22c55e;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--t);font-family:system-ui,sans-serif;min-height:100vh}
+/* LOGIN */
+#loginScreen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:1rem}
+.login-box{background:var(--s);border:1px solid var(--b);border-radius:12px;padding:2rem;width:100%;max-width:360px}
+.login-logo{font-weight:800;font-size:1.1rem;margin-bottom:0.3rem}
+.login-logo span{color:var(--acc2)}
+.login-sub{font-size:0.8rem;color:var(--t2);margin-bottom:1.5rem}
+label{display:block;font-size:0.75rem;font-weight:600;color:var(--t2);margin-bottom:0.3rem;text-transform:uppercase;letter-spacing:0.04em}
+input,select,textarea{width:100%;background:var(--s2);border:1px solid var(--b);border-radius:7px;color:var(--t);font-size:0.875rem;padding:0.6rem 0.8rem;outline:none;font-family:inherit;transition:border-color 0.15s}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+textarea{resize:vertical;min-height:80px}
+.form-group{margin-bottom:1rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:0.4rem;padding:0.6rem 1.2rem;border-radius:7px;font-size:0.875rem;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:opacity 0.15s}
+.btn-primary{background:var(--acc);color:#fff}
+.btn-primary:hover{opacity:0.85}
+.btn-danger{background:var(--red);color:#fff}
+.btn-danger:hover{opacity:0.85}
+.btn-ghost{background:var(--s2);color:var(--t2);border:1px solid var(--b)}
+.btn-ghost:hover{color:var(--t)}
+.btn-sm{padding:0.35rem 0.7rem;font-size:0.75rem}
+.btn-full{width:100%}
+/* APP */
+#app{display:none}
+.top-bar{background:var(--s);border-bottom:1px solid var(--b);padding:0 1.5rem;height:52px;display:flex;align-items:center;gap:1rem;position:sticky;top:0;z-index:50}
+.top-logo{font-weight:800;font-size:0.95rem}
+.top-logo span{color:var(--acc2)}
+.top-badge{background:rgba(124,58,237,0.15);border:1px solid rgba(124,58,237,0.3);color:var(--acc2);font-size:0.65rem;font-weight:700;padding:0.15rem 0.5rem;border-radius:4px;text-transform:uppercase;letter-spacing:0.06em}
+.top-logout{margin-left:auto;cursor:pointer;color:var(--t3);font-size:0.8rem;background:none;border:none;font-family:inherit}
+.top-logout:hover{color:var(--t)}
+.layout{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 52px)}
+/* SIDEBAR */
+.sidebar{background:var(--s);border-right:1px solid var(--b);padding:1rem 0}
+.nav-item{display:flex;align-items:center;gap:0.6rem;padding:0.6rem 1rem;cursor:pointer;font-size:0.85rem;color:var(--t2);border-left:3px solid transparent;transition:all 0.12s}
+.nav-item:hover{color:var(--t);background:var(--s2)}
+.nav-item.active{color:var(--t);border-left-color:var(--acc2);background:var(--s2)}
+.nav-label{font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--t3);padding:1rem 1rem 0.3rem;font-weight:600}
+/* CONTENT */
+.content{padding:1.5rem;overflow-y:auto}
+.page{display:none}
+.page.active{display:block}
+.page-title{font-weight:700;font-size:1.1rem;margin-bottom:0.3rem}
+.page-sub{font-size:0.8rem;color:var(--t2);margin-bottom:1.5rem}
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0.75rem;margin-bottom:1.5rem}
+.stat-card{background:var(--s);border:1px solid var(--b);border-radius:10px;padding:1rem}
+.stat-num{font-size:1.5rem;font-weight:800;font-family:'Syne',sans-serif}
+.stat-label{font-size:0.7rem;color:var(--t2);text-transform:uppercase;letter-spacing:0.04em;margin-top:0.2rem}
+/* TABLE */
+.table-wrap{background:var(--s);border:1px solid var(--b);border-radius:10px;overflow:hidden}
+.table-head{display:flex;align-items:center;gap:1rem;padding:1rem;border-bottom:1px solid var(--b)}
+.table-title{font-weight:600;font-size:0.9rem;flex:1}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:0.7rem;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--t2);padding:0.65rem 1rem;border-bottom:1px solid var(--b);white-space:nowrap}
+td{padding:0.65rem 1rem;font-size:0.82rem;border-bottom:1px solid var(--b);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--s2)}
+.type-badge{display:inline-block;padding:0.15rem 0.45rem;border-radius:4px;font-size:0.65rem;font-weight:700;text-transform:uppercase}
+.type-Manhwa{background:rgba(168,85,247,0.15);color:#a855f7}
+.type-Manhua{background:rgba(239,68,68,0.15);color:#ef4444}
+.type-Manga{background:rgba(59,130,246,0.15);color:#3b82f6}
+.type-Donghua{background:rgba(34,197,94,0.15);color:#22c55e}
+.status-ongoing{color:var(--green);font-size:0.75rem}
+.status-completed{color:var(--t2);font-size:0.75rem}
+.status-hiatus{color:#f59e0b;font-size:0.75rem}
+.thumb-sm{width:36px;height:50px;border-radius:4px;object-fit:cover;background:var(--s2)}
+/* MODAL */
+.modal-ov{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.85);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:1rem}
+.modal-ov.open{display:flex}
+.modal{background:var(--s);border:1px solid var(--b);border-radius:12px;width:100%;max-width:560px;max-height:90vh;display:flex;flex-direction:column}
+.modal-hd{display:flex;align-items:center;gap:1rem;padding:1rem 1.25rem;border-bottom:1px solid var(--b);flex-shrink:0}
+.modal-title{font-weight:700;font-size:1rem;flex:1}
+.modal-close{background:none;border:none;color:var(--t2);cursor:pointer;font-size:1.1rem;padding:0.2rem}
+.modal-close:hover{color:var(--t)}
+.modal-body{padding:1.25rem;overflow-y:auto}
+.modal-foot{padding:1rem 1.25rem;border-top:1px solid var(--b);display:flex;gap:0.65rem;justify-content:flex-end;flex-shrink:0}
+/* UPLOAD ZONE */
+.upload-zone{border:2px dashed var(--b);border-radius:8px;padding:1.5rem;text-align:center;cursor:pointer;transition:border-color 0.15s;font-size:0.8rem;color:var(--t2)}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--acc2);color:var(--t)}
+.upload-zone input[type=file]{display:none}
+.upload-preview{display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:0.5rem}
+.upload-prev-img{width:48px;height:68px;object-fit:cover;border-radius:4px;border:1px solid var(--b)}
+/* GENRES */
+.genres-grid{display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:0.3rem}
+.genre-chip{padding:0.2rem 0.6rem;border-radius:4px;font-size:0.7rem;font-weight:600;cursor:pointer;border:1px solid var(--b);background:var(--s2);color:var(--t2);transition:all 0.12s}
+.genre-chip.sel{background:var(--acc);border-color:var(--acc);color:#fff}
+/* TOAST */
+#toast{position:fixed;bottom:1.5rem;right:1.5rem;z-index:999;display:flex;flex-direction:column;gap:0.4rem}
+.toast-item{background:var(--s);border:1px solid var(--b);border-radius:8px;padding:0.65rem 1rem;font-size:0.82rem;display:flex;align-items:center;gap:0.5rem;animation:slideIn 0.2s ease;box-shadow:0 4px 20px rgba(0,0,0,0.5)}
+.toast-item.ok{border-left:3px solid var(--green)}
+.toast-item.err{border-left:3px solid var(--red)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+/* CHAP LIST */
+.chap-row{display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0;border-bottom:1px solid var(--b)}
+.chap-row:last-child{border-bottom:none}
+.chap-num{font-weight:700;font-size:0.85rem;width:60px;flex-shrink:0}
+.chap-title-txt{flex:1;font-size:0.8rem;color:var(--t2)}
+.chap-pages-count{font-size:0.75rem;color:var(--t3)}
+/* EMPTY */
+.empty{text-align:center;padding:3rem 1rem;color:var(--t3);font-size:0.85rem}
+.empty-icon{font-size:2rem;margin-bottom:0.5rem}
+/* RESPONSIVE */
+@media(max-width:640px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">nada <span>e Important</span></div>
+    <div class="login-sub">Painel administrativo</div>
+    <div class="form-group">
+      <label>Senha de acesso</label>
+      <input type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn btn-primary btn-full" onclick="doLogin()">Entrar</button>
+    <div id="loginErr" style="color:var(--red);font-size:0.78rem;margin-top:0.75rem;display:none"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="top-bar">
+    <div class="top-logo">nada <span>e Important</span></div>
+    <div class="top-badge">Admin</div>
+    <button class="top-logout" onclick="logout()">Sair</button>
+  </div>
+  <div class="layout">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="nav-label">Menu</div>
+      <div class="nav-item active" onclick="showPage('dashboard',this)">📊 Dashboard</div>
+      <div class="nav-item" onclick="showPage('titles',this)">📚 Títulos</div>
+      <div class="nav-item" onclick="showPage('chapters',this)">📄 Capítulos</div>
+      <div class="nav-label">Adicionar</div>
+      <div class="nav-item" onclick="openAddTitle()">➕ Novo título</div>
+    </div>
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-title">Dashboard</div>
+        <div class="page-sub">Visão geral do catálogo</div>
+        <div class="stats-row" id="statsRow">
+          <div class="stat-card"><div class="stat-num" id="statTitles">—</div><div class="stat-label">Títulos</div></div>
+          <div class="stat-card"><div class="stat-num" id="statChaps">—</div><div class="stat-label">Capítulos</div></div>
+          <div class="stat-card"><div class="stat-num" id="statManhwa">—</div><div class="stat-label">Manhwa</div></div>
+          <div class="stat-card"><div class="stat-num" id="statManga">—</div><div class="stat-label">Manga</div></div>
+        </div>
+        <div class="table-wrap">
+          <div class="table-head"><div class="table-title">Títulos recentes</div><button class="btn btn-ghost btn-sm" onclick="showPage('titles',document.querySelector('.nav-item:nth-child(3)'))">Ver todos</button></div>
+          <table><thead><tr><th></th><th>Título</th><th>Tipo</th><th>Status</th><th>Caps</th></tr></thead>
+          <tbody id="recentTable"><tr><td colspan="5" class="empty">Carregando...</td></tr></tbody></table>
+        </div>
+      </div>
+
+      <!-- TITLES -->
+      <div class="page" id="page-titles">
+        <div class="page-title">Títulos</div>
+        <div class="page-sub">Gerencie o catálogo completo</div>
+        <div class="table-wrap">
+          <div class="table-head">
+            <div class="table-title" id="titlesCount">—</div>
+            <button class="btn btn-primary btn-sm" onclick="openAddTitle()">+ Novo título</button>
+          </div>
+          <table><thead><tr><th></th><th>Título</th><th>Tipo</th><th>Status</th><th>Autor</th><th>Ações</th></tr></thead>
+          <tbody id="titlesTable"><tr><td colspan="6" class="empty"><div class="empty-icon">📚</div>Nenhum título ainda.</td></tr></tbody></table>
+        </div>
+      </div>
+
+      <!-- CHAPTERS -->
+      <div class="page" id="page-chapters">
+        <div class="page-title">Capítulos</div>
+        <div class="page-sub">Selecione um título para gerenciar os capítulos</div>
+        <div class="form-group" style="max-width:320px">
+          <label>Título</label>
+          <select id="chapTitleSel" onchange="loadChapsList()">
+            <option value="">— Selecione —</option>
+          </select>
+        </div>
+        <div id="chapListWrap"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- MODAL TÍTULO -->
+<div class="modal-ov" id="titleModal">
+  <div class="modal">
+    <div class="modal-hd">
+      <div class="modal-title" id="titleModalLabel">Novo título</div>
+      <button class="modal-close" onclick="closeTitleModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editTitleId">
+      <div class="form-group"><label>Título *</label><input type="text" id="fTitle" placeholder="Nome da obra"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+        <div class="form-group"><label>Tipo *</label>
+          <select id="fType">
+            <option>Manhwa</option><option>Manhua</option><option>Manga</option><option>Donghua</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Status</label>
+          <select id="fStatus"><option value="ongoing">Em andamento</option><option value="completed">Completo</option><option value="hiatus">Hiatus</option></select>
+        </div>
+      </div>
+      <div class="form-group"><label>Autor</label><input type="text" id="fAuthor" placeholder="Nome do autor"></div>
+      <div class="form-group"><label>Descrição</label><textarea id="fDesc" placeholder="Sinopse da obra..."></textarea></div>
+      <div class="form-group">
+        <label>Gêneros</label>
+        <div class="genres-grid" id="genresGrid"></div>
+      </div>
+      <div class="form-group">
+        <label>Capa</label>
+        <div class="upload-zone" id="coverZone" onclick="document.getElementById('coverFile').click()" ondragover="ev.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')">
+          <input type="file" id="coverFile" accept="image/*" onchange="previewCover(this)">
+          <div id="coverPreviewWrap">🖼️ Clique ou arraste a capa aqui<br><small style="color:var(--t3)">JPG, PNG, WebP — recomendado 460×650px</small></div>
+        </div>
+      </div>
+      <div class="form-group"><label>Destacar na home?</label><select id="fFeatured"><option value="false">Não</option><option value="true">Sim</option></select></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeTitleModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveTitle()" id="saveTitleBtn">Salvar título</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CAPÍTULO -->
+<div class="modal-ov" id="chapModal">
+  <div class="modal">
+    <div class="modal-hd">
+      <div class="modal-title" id="chapModalLabel">Novo capítulo</div>
+      <button class="modal-close" onclick="closeChapModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editChapId">
+      <input type="hidden" id="chapTitleId">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+        <div class="form-group"><label>Número *</label><input type="number" id="fChapNum" placeholder="1" step="0.1" min="0"></div>
+        <div class="form-group"><label>Título do cap. (opcional)</label><input type="text" id="fChapTitle" placeholder="ex: O começo"></div>
+      </div>
+      <div class="form-group">
+        <label>Páginas (imagens em ordem)</label>
+        <div class="upload-zone" id="pagesZone" onclick="document.getElementById('pagesFiles').click()">
+          <input type="file" id="pagesFiles" accept="image/*" multiple onchange="previewPages(this)">
+          <div id="pagesPreviewWrap">🖼️ Clique para selecionar as páginas<br><small style="color:var(--t3)">Selecione múltiplas de uma vez, em ordem</small></div>
+        </div>
+        <div class="upload-preview" id="pagesPreview"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="closeChapModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveChapter()" id="saveChapBtn">Salvar capítulo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://yfscottmpoljdcnenmmz.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_1tQEWNcg7nbo0jfy9BVFjA_C7xGBfg4';
+const ADMIN_PASS   = 'nadaeimportant2026'; // TROCA PARA UMA SENHA FORTE
+
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const GENRES = ['Ação','Aventura','Comédia','Drama','Fantasia','Romance','Ficção Científica','Horror','Mistério','Sobrenatural','Esportes','Slice of Life','Isekai','Histórico','Artes Marciais','Reencarnação','Sistema','Harem','Mecha','Psicológico'];
+
+/* ── AUTH ── */
+function doLogin() {
+  const p = document.getElementById('loginPass').value;
+  if (p === ADMIN_PASS) {
+    sessionStorage.setItem('ni_auth', '1');
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    initApp();
+  } else {
+    const err = document.getElementById('loginErr');
+    err.textContent = 'Senha incorreta.';
+    err.style.display = 'block';
+  }
+}
+function logout() {
+  sessionStorage.removeItem('ni_auth');
+  location.reload();
+}
+if (sessionStorage.getItem('ni_auth') === '1') {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  initApp();
+}
+
+/* ── NAVIGATION ── */
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+  if (name === 'titles') loadTitles();
+  if (name === 'chapters') loadChapTitleSel();
+  if (name === 'dashboard') loadDashboard();
+}
+
+/* ── TOAST ── */
+function toast(msg, type='ok') {
+  const t = document.getElementById('toast');
+  const el = document.createElement('div');
+  el.className = 'toast-item ' + type;
+  el.innerHTML = (type==='ok'?'✅':'❌') + ' ' + msg;
+  t.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+/* ── GENRES GRID ── */
+function buildGenresGrid() {
+  document.getElementById('genresGrid').innerHTML = GENRES.map(g =>
+    `<div class="genre-chip" onclick="this.classList.toggle('sel')" data-g="${g}">${g}</div>`
+  ).join('');
+}
+function getSelectedGenres() {
+  return [...document.querySelectorAll('.genre-chip.sel')].map(el => el.dataset.g);
+}
+function setSelectedGenres(arr) {
+  document.querySelectorAll('.genre-chip').forEach(el => {
+    if (arr.includes(el.dataset.g)) el.classList.add('sel');
+  });
+}
+
+/* ── COVER PREVIEW ── */
+function previewCover(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  document.getElementById('coverPreviewWrap').innerHTML =
+    `<img src="${url}" style="max-height:140px;border-radius:6px;margin-top:0.3rem">`;
+}
+
+/* ── PAGES PREVIEW ── */
+function previewPages(input) {
+  const files = [...input.files];
+  const wrap = document.getElementById('pagesPreview');
+  wrap.innerHTML = files.map(f =>
+    `<img class="upload-prev-img" src="${URL.createObjectURL(f)}">`
+  ).join('');
+  document.getElementById('pagesPreviewWrap').innerHTML =
+    `✅ ${files.length} página(s) selecionada(s)`;
+}
+
+/* ── UPLOAD FILE ── */
+async function uploadFile(bucket, path, file) {
+  const { data, error } = await db.storage.from(bucket).upload(path, file, { upsert: true });
+  if (error) throw error;
+  const { data: { publicUrl } } = db.storage.from(bucket).getPublicUrl(path);
+  return publicUrl;
+}
+
+/* ── TITLE MODAL ── */
+function openAddTitle() {
+  buildGenresGrid();
+  document.getElementById('titleModalLabel').textContent = 'Novo título';
+  document.getElementById('editTitleId').value = '';
+  document.getElementById('fTitle').value = '';
+  document.getElementById('fAuthor').value = '';
+  document.getElementById('fDesc').value = '';
+  document.getElementById('coverPreviewWrap').innerHTML = '🖼️ Clique ou arraste a capa aqui<br><small style="color:var(--t3)">JPG, PNG, WebP — recomendado 460×650px</small>';
+  document.getElementById('coverFile').value = '';
+  document.getElementById('titleModal').classList.add('open');
+}
+function openEditTitle(id, title, type, status, author, desc, genres, featured) {
+  buildGenresGrid();
+  document.getElementById('titleModalLabel').textContent = 'Editar título';
+  document.getElementById('editTitleId').value = id;
+  document.getElementById('fTitle').value = title;
+  document.getElementById('fType').value = type;
+  document.getElementById('fStatus').value = status;
+  document.getElementById('fAuthor').value = author || '';
+  document.getElementById('fDesc').value = desc || '';
+  document.getElementById('fFeatured').value = String(featured);
+  setSelectedGenres(genres || []);
+  document.getElementById('titleModal').classList.add('open');
+}
+function closeTitleModal() { document.getElementById('titleModal').classList.remove('open'); }
+
+async function saveTitle() {
+  const btn = document.getElementById('saveTitleBtn');
+  const title = document.getElementById('fTitle').value.trim();
+  if (!title) { toast('Preencha o título.','err'); return; }
+  btn.textContent = 'Salvando...'; btn.disabled = true;
+  try {
+    const id = document.getElementById('editTitleId').value;
+    let cover_url = null;
+    const coverFile = document.getElementById('coverFile').files[0];
+    if (coverFile) {
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
+      const ext = coverFile.name.split('.').pop();
+      cover_url = await uploadFile('covers', `${slug}-${Date.now()}.${ext}`, coverFile);
+    }
+    const payload = {
+      title,
+      type: document.getElementById('fType').value,
+      status: document.getElementById('fStatus').value,
+      author: document.getElementById('fAuthor').value.trim(),
+      description: document.getElementById('fDesc').value.trim(),
+      genres: getSelectedGenres(),
+      featured: document.getElementById('fFeatured').value === 'true',
+      updated_at: new Date().toISOString(),
+      slug: title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'') + '-' + Date.now()
+    };
+    if (cover_url) payload.cover_url = cover_url;
+    let error;
+    if (id) {
+      delete payload.slug;
+      ({ error } = await db.from('titles').update(payload).eq('id', id));
+    } else {
+      ({ error } = await db.from('titles').insert(payload));
+    }
+    if (error) throw error;
+    toast(id ? 'Título atualizado!' : 'Título adicionado!');
+    closeTitleModal();
+    loadTitles();
+    loadDashboard();
+  } catch(e) {
+    toast('Erro: ' + e.message, 'err');
+  } finally {
+    btn.textContent = 'Salvar título'; btn.disabled = false;
+  }
+}
+
+async function deleteTitle(id, name) {
+  if (!confirm(`Excluir "${name}" e todos os seus capítulos?`)) return;
+  const { error } = await db.from('titles').delete().eq('id', id);
+  if (error) { toast('Erro ao excluir.','err'); return; }
+  toast('Título excluído.');
+  loadTitles(); loadDashboard();
+}
+
+/* ── LOAD TITLES ── */
+async function loadTitles() {
+  const tbody = document.getElementById('titlesTable');
+  tbody.innerHTML = '<tr><td colspan="6" class="empty">Carregando...</td></tr>';
+  const { data, error } = await db.from('titles').select('*').order('created_at', {ascending:false});
+  if (error || !data?.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty"><div class="empty-icon">📚</div>Nenhum título ainda. Clique em "+ Novo título" para começar.</td></tr>`;
+    document.getElementById('titlesCount').textContent = '0 títulos';
+    return;
+  }
+  document.getElementById('titlesCount').textContent = `${data.length} título(s)`;
+  tbody.innerHTML = data.map(t => `
+    <tr>
+      <td>${t.cover_url ? `<img class="thumb-sm" src="${t.cover_url}" loading="lazy">` : '<div class="thumb-sm" style="display:flex;align-items:center;justify-content:center">📖</div>'}</td>
+      <td><strong>${t.title}</strong></td>
+      <td><span class="type-badge type-${t.type}">${t.type}</span></td>
+      <td><span class="status-${t.status}">${t.status==='ongoing'?'Em andamento':t.status==='completed'?'Completo':'Hiatus'}</span></td>
+      <td style="color:var(--t2)">${t.author||'—'}</td>
+      <td>
+        <div style="display:flex;gap:0.4rem">
+          <button class="btn btn-ghost btn-sm" onclick='openEditTitle("${t.id}","${esc(t.title)}","${t.type}","${t.status}","${esc(t.author||'')}","${esc(t.description||'')}",${JSON.stringify(t.genres||[])},${t.featured})'>✏️</button>
+          <button class="btn btn-ghost btn-sm" onclick="openAddChap('${t.id}','${esc(t.title)}')">+ Cap</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteTitle('${t.id}','${esc(t.title)}')">🗑</button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+/* ── DASHBOARD ── */
+async function loadDashboard() {
+  const [{ count: tc }, { count: cc }, mw, mg] = await Promise.all([
+    db.from('titles').select('*', {count:'exact',head:true}),
+    db.from('chapters').select('*', {count:'exact',head:true}),
+    db.from('titles').select('*', {count:'exact',head:true}).eq('type','Manhwa'),
+    db.from('titles').select('*', {count:'exact',head:true}).eq('type','Manga'),
+  ]);
+  document.getElementById('statTitles').textContent = tc ?? 0;
+  document.getElementById('statChaps').textContent = cc ?? 0;
+  document.getElementById('statManhwa').textContent = mw.count ?? 0;
+  document.getElementById('statManga').textContent = mg.count ?? 0;
+
+  const { data } = await db.from('titles').select('*').order('created_at',{ascending:false}).limit(5);
+  const tbody = document.getElementById('recentTable');
+  if (!data?.length) { tbody.innerHTML = '<tr><td colspan="5" class="empty">Nenhum título ainda.</td></tr>'; return; }
+  tbody.innerHTML = data.map(t => `
+    <tr>
+      <td>${t.cover_url ? `<img class="thumb-sm" src="${t.cover_url}" loading="lazy">` : '<div class="thumb-sm" style="display:flex;align-items:center;justify-content:center;font-size:1.2rem">📖</div>'}</td>
+      <td><strong>${t.title}</strong></td>
+      <td><span class="type-badge type-${t.type}">${t.type}</span></td>
+      <td><span class="status-${t.status}">${t.status==='ongoing'?'Em andamento':t.status==='completed'?'Completo':'Hiatus'}</span></td>
+      <td style="color:var(--t2)">—</td>
+    </tr>`).join('');
+}
+
+/* ── CHAPTERS ── */
+async function loadChapTitleSel() {
+  const sel = document.getElementById('chapTitleSel');
+  const { data } = await db.from('titles').select('id,title').order('title');
+  sel.innerHTML = '<option value="">— Selecione —</option>' +
+    (data||[]).map(t => `<option value="${t.id}">${t.title}</option>`).join('');
+}
+
+async function loadChapsList() {
+  const titleId = document.getElementById('chapTitleSel').value;
+  const wrap = document.getElementById('chapListWrap');
+  if (!titleId) { wrap.innerHTML = ''; return; }
+  wrap.innerHTML = '<div style="color:var(--t3);font-size:0.8rem;padding:1rem 0">Carregando...</div>';
+  const { data } = await db.from('chapters').select('*').eq('title_id', titleId).order('number');
+  const titleName = document.getElementById('chapTitleSel').selectedOptions[0].text;
+  wrap.innerHTML = `
+    <div class="table-wrap">
+      <div class="table-head">
+        <div class="table-title">${data?.length||0} capítulo(s) — ${titleName}</div>
+        <button class="btn btn-primary btn-sm" onclick="openAddChap('${titleId}','${esc(titleName)}')">+ Novo capítulo</button>
+      </div>
+      <div style="padding:0 1rem">
+        ${!data?.length ? '<div class="empty" style="padding:2rem 0"><div class="empty-icon">📄</div>Nenhum capítulo ainda.</div>' :
+          data.map(c => `
+            <div class="chap-row">
+              <div class="chap-num">Cap. ${c.number}</div>
+              <div class="chap-title-txt">${c.title||'—'}</div>
+              <div class="chap-pages-count">${c.pages?.length||0} pág.</div>
+              <button class="btn btn-danger btn-sm" style="margin-left:auto" onclick="deleteChap('${c.id}')">🗑</button>
+            </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function openAddChap(titleId, titleName) {
+  document.getElementById('chapModalLabel').textContent = `Novo capítulo — ${titleName}`;
+  document.getElementById('chapTitleId').value = titleId;
+  document.getElementById('editChapId').value = '';
+  document.getElementById('fChapNum').value = '';
+  document.getElementById('fChapTitle').value = '';
+  document.getElementById('pagesFiles').value = '';
+  document.getElementById('pagesPreview').innerHTML = '';
+  document.getElementById('pagesPreviewWrap').innerHTML = '🖼️ Clique para selecionar as páginas<br><small style="color:var(--t3)">Selecione múltiplas de uma vez, em ordem</small>';
+  document.getElementById('chapModal').classList.add('open');
+}
+function closeChapModal() { document.getElementById('chapModal').classList.remove('open'); }
+
+async function saveChapter() {
+  const btn = document.getElementById('saveChapBtn');
+  const num = parseFloat(document.getElementById('fChapNum').value);
+  const titleId = document.getElementById('chapTitleId').value;
+  if (!num || !titleId) { toast('Preencha o número do capítulo.','err'); return; }
+  btn.textContent = 'Enviando...'; btn.disabled = true;
+  try {
+    const files = [...document.getElementById('pagesFiles').files];
+    const pageUrls = [];
+    for (let i = 0; i < files.length; i++) {
+      btn.textContent = `Enviando página ${i+1}/${files.length}...`;
+      const f = files[i];
+      const ext = f.name.split('.').pop();
+      const path = `${titleId}/cap-${num}/${String(i+1).padStart(3,'0')}.${ext}`;
+      const url = await uploadFile('pages', path, f);
+      pageUrls.push(url);
+    }
+    const { error } = await db.from('chapters').insert({
+      title_id: titleId,
+      number: num,
+      title: document.getElementById('fChapTitle').value.trim() || null,
+      pages: pageUrls
+    });
+    if (error) throw error;
+    toast(`Capítulo ${num} salvo com ${pageUrls.length} página(s)!`);
+    closeChapModal();
+    loadChapsList();
+    loadDashboard();
+  } catch(e) {
+    toast('Erro: ' + e.message, 'err');
+  } finally {
+    btn.textContent = 'Salvar capítulo'; btn.disabled = false;
+  }
+}
+
+async function deleteChap(id) {
+  if (!confirm('Excluir este capítulo?')) return;
+  const { error } = await db.from('chapters').delete().eq('id', id);
+  if (error) { toast('Erro ao excluir.','err'); return; }
+  toast('Capítulo excluído.');
+  loadChapsList(); loadDashboard();
+}
+
+function esc(s) { return String(s).replace(/"/g,'&quot;').replace(/'/g,"&#39;").slice(0,120); }
+
+/* ── INIT ── */
+function initApp() { loadDashboard(); }
+</script>
+</body>
+</html>
